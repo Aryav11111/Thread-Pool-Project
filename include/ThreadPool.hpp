@@ -49,7 +49,7 @@ class ThreadPool {
             using ReturnType = decltype(f());
 
             auto task = std::make_shared<std::packaged_task<ReturnType()>>(std::move(f));
-            std::future<ReturnType()> result = task->get_future();
+            std::future<ReturnType> result = task->get_future();
 
             {
                 std::lock_guard<std::mutex> lock(mtx);
