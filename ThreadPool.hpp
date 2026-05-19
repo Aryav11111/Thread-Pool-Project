@@ -37,10 +37,10 @@ int main() {
 class ThreadPool {
     // Variables not accessible by users
     private:
-        std::queue<std::function<void()>> tasks;
+        std::queue<std::function<void()>> jobs;
         std::vector<std::thread> workers;
         std::mutex mtx;
-        std::condition_variable cd;
+        std::condition_variable cv;
         bool shutdown = false;
     public:
         explicit ThreadPool(size_t numThreads) {
@@ -52,7 +52,20 @@ class ThreadPool {
                 workers.emplace_back([this] {
                     while (true) {
                         std::function<void()> job;
+                        {
+                            std::unique_lock<std::mutex> lock(mtx);
+                            cv.wait(lock, [this] {
+                                return shutdown || !jobs.empty();
+                            });
 
+                            if (shutdown && jobs.empty()) {
+                                return;
+                            }
+
+                            job = std::move(jobs.front());
+                            jobs.pop();
+                        }
+                        job();
                     }
                 });
             }
