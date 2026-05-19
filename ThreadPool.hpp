@@ -3,6 +3,10 @@
 #include <iostream>
 #include <queue>
 #include <functional>
+#include <mutex>
+#include <vector>
+#include <stdexcept>
+#include <condition_variable>
 
 int main() {
     // Queue to store tasks as a void function
@@ -28,3 +32,29 @@ int main() {
 
     std::cout << result.get() << "\n";
 }
+
+
+class ThreadPool {
+    // Variables not accessible by users
+    private:
+        std::queue<std::function<void()>> tasks;
+        std::vector<std::thread> workers;
+        std::mutex mtx;
+        std::condition_variable cd;
+        bool shutdown = false;
+    public:
+        explicit ThreadPool(size_t numThreads) {
+            if (numThreads == 0) {
+                throw std::invalid_argument("Must have at least one thread");
+            }
+
+            for (size_t i = 0; i < numThreads; i++) {
+                workers.emplace_back([this] {
+                    while (true) {
+                        std::function<void()> job;
+
+                    }
+                });
+            }
+        }
+}   
