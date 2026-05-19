@@ -51,5 +51,33 @@ class ThreadPool {
             auto task = std::make_shared<std::packaged_task<ReturnType()>>(std::move(f));
             std::future<ReturnType()> result = task->get_future();
 
+            {
+                std::lock_guard<std::mutex> lock(mtx);
+
+                if (shutdown) {
+                    throw std::runtime_error("Cannot submit job after shutdown");
+                }
+
+                jobs.push([task] {
+                    (*task)();
+                });
+            }
+            cv.notify_one();
+            return result;
+        }
+
+        ~ThreadPool() {
+            {
+                std::lock_guard<std::mutex> lock(mtx);
+                shutdown = true;
+            }
+
+            cv.notify_all();
+
+            for (std::thread& worker : workers) {
+                if (worker.joinable()) {
+                    worker.join();
+                }
+            } 
         }
 };  
